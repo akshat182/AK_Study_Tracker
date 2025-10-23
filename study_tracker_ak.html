@@ -1,0 +1,344 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AK's Study Tracker</title>
+<style>
+  :root{--bg:#0f172a;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+  body{font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:linear-gradient(180deg,#071029, #071f2f);color:#e6eef6}
+  .container{max-width:980px;margin:28px auto;padding:20px}
+  header{display:flex;gap:16px;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:20px}
+  p.lead{margin:4px 0 0;color:var(--muted)}
+  .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6);margin-top:16px}
+  form.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit}
+  textarea{min-height:60px;resize:vertical}
+  .row{display:flex;gap:8px}
+  button{background:var(--accent);border:none;color:#012;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+  .muted{color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .list{margin-top:14px;display:grid;gap:10px}
+  .entry{padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));display:flex;justify-content:space-between;align-items:center}
+  .entry .left{max-width:75%}
+  .tag{font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03)}
+  .summary{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .summary .s{padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);min-width:150px}
+  footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .danger{background:#ff6b6b;color:white}
+  .small{font-size:13px}
+  .flexcol{display:flex;flex-direction:column;gap:8px}
+  .center{text-align:center}
+  @media(max-width:700px){form.grid{grid-template-columns:1fr} .summary{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>AK's Study Tracker — Daily · Weekly · Monthly</h1>
+      <p class="lead">Record your study sessions, track progress, export backups. Small, private, and offline — open this file in your browser.</p>
+    </div>
+    <div class="center">
+      <div class="muted small">Tip: open this file in Chrome/Edge/Firefox on your device</div>
+      <div class="muted small">Data is stored locally (browser storage)</div>
+    </div>
+  </header>
+
+  <div class="card" id="addCard">
+    <form id="entryForm" class="grid" onsubmit="return false;">
+      <div>
+        <label for="date">Date</label>
+        <input id="date" type="date" required />
+      </div>
+      <div>
+        <label for="subject">Subject</label>
+        <input id="subject" type="text" placeholder="e.g., Maths, Science" required />
+      </div>
+      <div>
+        <label for="duration">Duration (minutes)</label>
+        <input id="duration" type="number" min="1" placeholder="e.g., 45" required />
+      </div>
+      <div>
+        <label for="type">Type</label>
+        <select id="type">
+          <option value="study">Study</option>
+          <option value="revision">Revision</option>
+          <option value="test">Practice/Test</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div style="grid-column:1/-1">
+        <label for="notes">Notes (short)</label>
+        <textarea id="notes" placeholder="What you studied / goal achieved"></textarea>
+      </div>
+      <div style="grid-column:1/-1" class="row">
+        <button id="saveBtn">Save Entry</button>
+        <button id="clearFormBtn" type="button" style="background:transparent;color:var(--accent);border:1px solid rgba(255,255,255,0.04)">Clear</button>
+        <div style="margin-left:auto" class="muted small">Keep entries honest — toppers track progress!</div>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <div class="row">
+        <label class="muted small" style="margin-right:8px">View</label>
+        <select id="viewSelect">
+          <option value="daily">Daily</option>
+          <option value="weekly" selected>Weekly</option>
+          <option value="monthly">Monthly</option>
+          <option value="all">All entries</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label class="muted small" style="margin-right:8px">For date</label>
+        <input id="filterDate" type="date" />
+      </div>
+
+      <div class="row" style="margin-left:auto">
+        <button id="exportBtn" type="button">Export JSON</button>
+        <button id="importBtn" type="button">Import JSON</button>
+        <input id="importFile" type="file" accept="application/json" style="display:none" />
+        <button id="printBtn" type="button">Print</button>
+        <button id="clearBtn" class="danger" type="button">Clear All</button>
+      </div>
+    </div>
+
+    <div class="summary" id="summaryArea">
+      <div class="s"><div class="muted small">Total minutes (selected)</div><div id="totalMinutes" style="font-weight:700;font-size:18px">0</div></div>
+      <div class="s"><div class="muted small">Total sessions</div><div id="totalSessions" style="font-weight:700;font-size:18px">0</div></div>
+      <div class="s"><div class="muted small">Top subject</div><div id="topSubject" style="font-weight:700;font-size:18px">—</div></div>
+      <div class="s"><div class="muted small">Avg minutes / session</div><div id="avgMinutes" style="font-weight:700;font-size:18px">0</div></div>
+    </div>
+
+    <div class="list" id="listArea" aria-live="polite"></div>
+  </div>
+
+  <div class="card">
+    <div class="flexcol">
+      <div class="muted small">Quick actions</div>
+      <div class="row">
+        <button id="addSample">Add Sample Entry</button>
+        <button id="exportCSV">Export CSV</button>
+        <button id="showCharts">Show Weekly Summary</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>Made for AK — track progress, stay consistent. 🌟</div>
+    <div class="muted small">Use "Export JSON" to backup. Import to restore.</div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const LS_KEY = 'ak_study_tracker_v1';
+  const dateInput = document.getElementById('date');
+  const subjectInput = document.getElementById('subject');
+  const durationInput = document.getElementById('duration');
+  const notesInput = document.getElementById('notes');
+  const typeInput = document.getElementById('type');
+  const saveBtn = document.getElementById('saveBtn');
+  const listArea = document.getElementById('listArea');
+  const totalMinutes = document.getElementById('totalMinutes');
+  const totalSessions = document.getElementById('totalSessions');
+  const topSubject = document.getElementById('topSubject');
+  const avgMinutes = document.getElementById('avgMinutes');
+  const viewSelect = document.getElementById('viewSelect');
+  const filterDate = document.getElementById('filterDate');
+  const clearBtn = document.getElementById('clearBtn');
+  const clearFormBtn = document.getElementById('clearFormBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+  const printBtn = document.getElementById('printBtn');
+  const addSample = document.getElementById('addSample');
+  const exportCSV = document.getElementById('exportCSV');
+  const showCharts = document.getElementById('showCharts');
+  const LS = {
+    load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)) || []; }catch(e){return []} },
+    save(data){ localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+  };
+
+  // helper date formatting
+  function todayISO(){ return new Date().toISOString().slice(0,10); }
+  dateInput.value = todayISO();
+
+  function getWeekStart(d){
+    const dt = new Date(d);
+    const day = dt.getDay(); // 0 Sun
+    const diff = dt.getDate() - day + (day===0?-6:1); // Monday as first day
+    const monday = new Date(dt.setDate(diff));
+    return monday.toISOString().slice(0,10);
+  }
+
+  function addEntry(e){
+    const date = dateInput.value;
+    const subject = subjectInput.value.trim();
+    const duration = parseInt(durationInput.value,10);
+    const notes = notesInput.value.trim();
+    const type = typeInput.value;
+    if(!date || !subject || !duration || duration<=0){ alert('Please fill date, subject and duration'); return; }
+    const data = LS.load();
+    data.push({id:Date.now(), date, subject, duration, notes, type});
+    LS.save(data);
+    render();
+    subjectInput.value=''; durationInput.value=''; notesInput.value=''; typeInput.value='study';
+    dateInput.value = todayISO();
+    flash('Saved ✔️');
+  }
+
+  function flash(msg){
+    const el = document.createElement('div');
+    el.textContent = msg;
+    el.style.position='fixed';el.style.right='18px';el.style.bottom='18px';el.style.background='rgba(6,182,212,0.95)';
+    el.style.color='#012';el.style.padding='10px 12px';el.style.borderRadius='10px';el.style.zIndex=9999;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),1800);
+  }
+
+  function render(){
+    const data = LS.load().sort((a,b)=>b.id - a.id);
+    let view = viewSelect.value;
+    const fDate = filterDate.value;
+    let filtered = data.slice();
+
+    if(fDate){
+      if(view==='daily'){ filtered = filtered.filter(it=>it.date===fDate); }
+      else if(view==='weekly'){ const ws = getWeekStart(fDate); filtered = filtered.filter(it=>getWeekStart(it.date)===ws); }
+      else if(view==='monthly'){ const m = fDate.slice(0,7); filtered = filtered.filter(it=>it.date.slice(0,7)===m); }
+      else { filtered = filtered.filter(it=>it.date===fDate); }
+    } else {
+      // no filter date -> use view relative to today
+      const today = todayISO();
+      if(view==='daily'){ filtered = filtered.filter(it=>it.date===today); }
+      else if(view==='weekly'){ const ws = getWeekStart(today); filtered = filtered.filter(it=>getWeekStart(it.date)===ws); }
+      else if(view==='monthly'){ const m = today.slice(0,7); filtered = filtered.filter(it=>it.date.slice(0,7)===m); }
+    }
+
+    // summary
+    const totalMin = filtered.reduce((s,i)=>s+i.duration,0);
+    const sessions = filtered.length;
+    const subjMap = {};
+    filtered.forEach(it=> subjMap[it.subject] = (subjMap[it.subject]||0)+it.duration );
+    const top = Object.keys(subjMap).sort((a,b)=>subjMap[b]-subjMap[a])[0] || '—';
+    totalMinutes.textContent = totalMin;
+    totalSessions.textContent = sessions;
+    topSubject.textContent = top;
+    avgMinutes.textContent = sessions?Math.round(totalMin/sessions):0;
+
+    // list
+    listArea.innerHTML = '';
+    if(filtered.length===0){
+      listArea.innerHTML = '<div class="muted small">No entries for this selection.</div>';
+      return;
+    }
+    filtered.forEach(it=>{
+      const el = document.createElement('div'); el.className='entry';
+      el.innerHTML = `<div class="left">
+        <div><strong>${it.subject}</strong> <span class="muted small">• ${it.type} • ${it.date}</span></div>
+        <div class="muted small">${it.notes || ''}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="tag">${it.duration} min</div>
+        <div style="margin-top:8px"><button data-id="${it.id}" style="background:transparent;border:1px solid rgba(255,255,255,0.04);padding:6px;border-radius:8px">Delete</button></div>
+      </div>`;
+      listArea.appendChild(el);
+    });
+
+    // delete handlers
+    listArea.querySelectorAll('button[data-id]').forEach(btn=>{
+      btn.onclick = ()=>{ if(confirm('Delete this entry?')){ deleteEntry(Number(btn.dataset.id)); } };
+    });
+  }
+
+  function deleteEntry(id){
+    let data = LS.load();
+    data = data.filter(it=>it.id !== id);
+    LS.save(data);
+    render();
+    flash('Entry deleted');
+  }
+
+  saveBtn.addEventListener('click', addEntry);
+  clearFormBtn.addEventListener('click', ()=>{ subjectInput.value=''; durationInput.value=''; notesInput.value=''; typeInput.value='study'; dateInput.value = todayISO(); });
+
+  viewSelect.addEventListener('change', render);
+  filterDate.addEventListener('change', render);
+  clearBtn.addEventListener('click', ()=>{ if(confirm('Clear all saved entries? This cannot be undone.')){ localStorage.removeItem(LS_KEY); render(); } });
+
+  exportBtn.addEventListener('click', ()=>{
+    const data = LS.load();
+    const blob = new Blob([JSON.stringify({meta:{exportedAt:new Date().toISOString()},data},null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'study-backup.json'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  importBtn.addEventListener('click', ()=> importFile.click());
+  importFile.addEventListener('change', (ev)=>{
+    const f = ev.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = (e)=> {
+      try{
+        const obj = JSON.parse(e.target.result);
+        const incoming = Array.isArray(obj)?obj:(obj.data||[]);
+        if(!Array.isArray(incoming)){ alert('Invalid file format'); return; }
+        const data = LS.load().concat(incoming);
+        LS.save(data);
+        render();
+        flash('Imported ✔️');
+      }catch(err){ alert('Import failed: '+err.message); }
+    };
+    reader.readAsText(f);
+  });
+
+  printBtn.addEventListener('click', ()=> window.print());
+
+  addSample.addEventListener('click', ()=>{
+    const sample = {id:Date.now(), date:todayISO(), subject:'Maths', duration:45, notes:'Practice algebra', type:'study'};
+    const data = LS.load(); data.push(sample); LS.save(data); render(); flash('Sample added');
+  });
+
+  exportCSV.addEventListener('click', ()=>{
+    const data = LS.load();
+    if(!data.length){ alert('No data to export'); return; }
+    const rows = [['date','subject','duration','type','notes']];
+    data.forEach(r=> rows.push([r.date,r.subject,r.duration,r.type, (r.notes||'').replace(/\n/g,' ') ]));
+    const csv = rows.map(r=> r.map(c=> '"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\\n');
+    const blob = new Blob([csv],{type:'text/csv'}); const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'study-export.csv'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  showCharts.addEventListener('click', ()=>{
+    // small weekly summary popup
+    const data = LS.load();
+    if(!data.length){ alert('No data'); return; }
+    // aggregate by week-start
+    const weeks = {};
+    data.forEach(it=>{
+      const wk = getWeekStart(it.date);
+      weeks[wk] = weeks[wk] || 0;
+      weeks[wk] += it.duration;
+    });
+    let txt = 'Weekly summary (Monday start)\\n\\n';
+    Object.keys(weeks).sort().forEach(k=> txt += k + ' : ' + weeks[k] + ' min\\n');
+    alert(txt);
+  });
+
+  // initialize
+  render();
+
+  // keyboard shortcut: ctrl+enter to save
+  document.addEventListener('keydown', (e)=>{ if(e.ctrlKey && e.key==='Enter'){ addEntry(); } });
+
+})();
+</script>
+</body>
+</html>
